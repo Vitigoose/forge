@@ -31,7 +31,7 @@ public class ForgeNetPreferences extends AbstractPreferences<ForgeNetPreferences
         NET_LOG_CLEANUP_ENABLED("true"),
         NET_AFK_TIMEOUT("5"),
         NET_LAST_COPIED_URL(""),
-        NET_ROOM_DIRECTORY_URL("");
+        NET_ROOM_DIRECTORY_URL("https://forge-lobby.pages.dev");
 
         private final String strDefaultVal;
 
