@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Lobby · Builds de prueba</title>
+<style>
+body { font: 1rem/1.5 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+button { padding: .65rem 1rem; margin: .3rem; font: inherit; }
+</style>
+<h1>Forge Lobby</h1>
+<p>Build de prueba 2.0.17-SNAPSHOT-11.29. Se reúnen los fragmentos de GitHub y se comprueba el archivo antes de guardarlo.</p>
+<button type="button" data-build="android">APK de Android</button>
+<p id="status" role="status"></p>
+<script>
+const builds = {"android": {"name": "Forge-Lobby-Android.apk", "parts": 9, "size": 210726461, "sha256": "531e7bf7ce10a1abd2d5a3481cdb0db7ee31e79bf0868e82c6c293b62854e465"}};
+const base = "https://raw.githubusercontent.com/Vitigoose/forge/forge-lobby-builds-089684e5/parts";
+const buttons = document.querySelectorAll("[data-build]");
+const status = document.getElementById("status");
+
+async function download(build, platform) {
+    const parts = [];
+    for (let index = 0; index < build.parts; index++) {
+        status.textContent = `Descargando parte ${index + 1} de ${build.parts}…`;
+        const part = String(index).padStart(2, "0");
+        const response = await fetch(`${base}/${platform}/${part}`);
+        if (!response.ok) {
+            throw new Error(`GitHub respondió con HTTP ${response.status}.`);
+        }
+        parts.push(await response.blob());
+    }
+
+    status.textContent = "Verificando el archivo…";
+    const file = new Blob(parts, { type: "application/octet-stream" });
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (file.size !== build.size || hash !== build.sha256) {
+        throw new Error("El archivo está incompleto o su suma de comprobación no coincide.");
+    }
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = build.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    status.textContent = `Archivo verificado. Revisa Descargas para abrir ${build.name}.`;
+}
+
+for (const button of buttons) {
+    button.addEventListener("click", async () => {
+        for (const control of buttons) control.disabled = true;
+        try {
+            await download(builds[button.dataset.build], button.dataset.build);
+        } catch (error) {
+            status.textContent = `La descarga no terminó. ${error.message}`;
+        } finally {
+            for (const control of buttons) control.disabled = false;
+        }
+    });
+}
+</script>
