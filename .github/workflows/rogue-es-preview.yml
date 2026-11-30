@@ -1,0 +1,100 @@
+name: Rogue Commander Spanish preview
+on:
+  push:
+    branches: [build-rogue-commander-es-53381f99]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Install Android SDK packages
+        run: |
+          sdk="$RUNNER_TEMP/forge-android-sdk"
+          mkdir -p "$sdk/platforms" "$sdk/build-tools"
+          curl -fsSL https://dl.google.com/android/repository/platform-35_r02.zip -o "$RUNNER_TEMP/forge-android-platform.zip"
+          curl -fsSL https://dl.google.com/android/repository/build-tools_r35_linux.zip -o "$RUNNER_TEMP/forge-android-tools.zip"
+          curl -fsSL https://dl.google.com/android/repository/platform-tools-latest-linux.zip -o "$RUNNER_TEMP/forge-android-platform-tools.zip"
+          unzip -q "$RUNNER_TEMP/forge-android-platform.zip" -d "$sdk/platforms"
+          unzip -q "$RUNNER_TEMP/forge-android-tools.zip" -d "$sdk/build-tools"
+          unzip -q "$RUNNER_TEMP/forge-android-platform-tools.zip" -d "$sdk"
+          mv "$sdk/build-tools/android-15" "$sdk/build-tools/35.0.0"
+          printf 'ANDROID_SDK_ROOT=%s\nANDROID_HOME=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+      - name: Install Forge's Android Maven plugin
+        run: |
+          plugin="$HOME/.m2/repository/com/simpligility/maven/plugins/android-maven-plugin/4.6.2"
+          mkdir -p "$plugin"
+          for extension in jar pom; do
+            curl -fsSL "https://github.com/Card-Forge/android-maven-plugin/releases/download/4.6.2/android-maven-plugin-4.6.2.$extension" -o "$plugin/android-maven-plugin-4.6.2.$extension"
+          done
+      - name: Prepare an independent app with bundled resources
+        run: |
+          git apply .github/rogue-preview/android.patch
+          mkdir -p bundle/res/cardsfolder
+          rsync -a --exclude=/cardsfolder/ --exclude='*.xcf' forge-gui/res/ bundle/res/
+          (cd forge-gui/res/cardsfolder && zip -q -1 -r ../../../bundle/res/cardsfolder/cardsfolder.zip .)
+          (cd bundle && zip -q -1 -r ../forge-gui-android/assets/forge-rogue-resources.zip res)
+          printf '%s\n' "$GITHUB_SHA" > forge-gui-android/assets/forge-rogue-build.txt
+      - name: Build and verify the signed APK
+        run: |
+          mvn -B -pl forge-gui-android -am -P android-test-build -Dandroid.sdk.path="$ANDROID_SDK_ROOT" -Dandroid.buildToolsVersion=35.0.0 -Dmaven.test.skip=true verify
+          mkdir downloads
+          cp forge-gui-android/target/*-aligned-debugSigned.apk downloads/Forge-Rogue-Commander-ES-Android.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs downloads/Forge-Rogue-Commander-ES-Android.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging downloads/Forge-Rogue-Commander-ES-Android.apk | grep -F "package: name='forge.app.roguetest'"
+          unzip -l downloads/Forge-Rogue-Commander-ES-Android.apk assets/forge-rogue-resources.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forge-Rogue-Commander-ES-Android
+          path: downloads/Forge-Rogue-Commander-ES-Android.apk
+          if-no-files-found: error
+          compression-level: 0
+
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build Forge and package the Windows x64 preview
+        run: |
+          mvn -B -pl forge-gui-desktop -am -Dmaven.test.skip=true package
+          curl -fsSL 'https://api.adoptium.net/v3/assets/latest/17/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse' -o temurin.json
+          curl -fsSL "$(jq -er '.[0].binary.package.link' temurin.json)" -o temurin.zip
+          jq -er '.[0].binary.package | "\(.checksum)  temurin.zip"' temurin.json | sha256sum -c -
+          mkdir downloads
+          python3 .github/rogue-preview/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forge-Rogue-Commander-ES-Windows
+          path: downloads/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: [windows, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: Attach both builds to the draft release
+        env:
+          GH_TOKEN: TOKEN_EXPRESSION
+          RELEASE_TAG: rogue-commander-es-53381f99
+        run: gh release upload "$RELEASE_TAG" downloads/* -R "$GITHUB_REPOSITORY"
