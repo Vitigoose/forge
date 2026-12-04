@@ -1,0 +1,20 @@
+name: Publish TLR deck manager APK
+on:
+  push:
+    tags: [tlr-android-deck-manager-8c345f4]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish the verified APK from the Android build
+        run: |
+          gh run download 47348135276 --repo "$GITHUB_REPOSITORY" --name Forge-TLR-Android
+          gh release create "$GITHUB_REF_NAME" Forge-TLR-Android.apk \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Forge TLR deck manager test build" \
+            --notes "Signed Android test build with Tiny Leaders: Reborn in the deck manager. Application ID: forge.app.tlr."
