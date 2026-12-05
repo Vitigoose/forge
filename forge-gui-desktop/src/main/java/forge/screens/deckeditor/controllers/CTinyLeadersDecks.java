@@ -11,14 +11,9 @@ import forge.screens.deckeditor.views.VTinyLeadersDecks;
  *
  */
 public enum CTinyLeadersDecks implements ICDoc {
-    SINGLETON_INSTANCE(VTinyLeadersDecks.SINGLETON_INSTANCE),
-    REBORN(VTinyLeadersDecks.REBORN);
+    SINGLETON_INSTANCE;
 
-    private final VTinyLeadersDecks view;
-
-    CTinyLeadersDecks(VTinyLeadersDecks view) {
-        this.view = view;
-    }
+    private final VTinyLeadersDecks view = VTinyLeadersDecks.SINGLETON_INSTANCE;
 
     //========== Overridden methods
 
@@ -35,7 +30,7 @@ public enum CTinyLeadersDecks implements ICDoc {
     }
 
     public void refresh() {
-        CAllDecks.refreshDeckManager(view.getLstDecks(), this == REBORN ? DeckProxy.getTinyLeadersRebornDecksForEditing() : DeckProxy.getTinyLeadersDecksForEditing());
+        CAllDecks.refreshDeckManager(view.getLstDecks(), DeckProxy.getTinyLeadersDecksForEditing());
     }
 
     /* (non-Javadoc)

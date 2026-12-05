@@ -62,7 +62,6 @@ public class CEditorQuestDraftingProcess extends ACEditorBase<PaperCard, DeckGro
     private DragCell oathbreakerDecksParent = null;
     private DragCell brawlDecksParent = null;
     private DragCell tinyLeadersDecksParent = null;
-    private DragCell tlrDecksParent;
     private DragCell deckGenParent = null;
     private boolean saved = false;
     private final DraftPicksSections picksSections;
@@ -259,7 +258,6 @@ public class CEditorQuestDraftingProcess extends ACEditorBase<PaperCard, DeckGro
         oathbreakerDecksParent = removeTab(VOathbreakerDecks.SINGLETON_INSTANCE);
         brawlDecksParent = removeTab(VBrawlDecks.SINGLETON_INSTANCE);
         tinyLeadersDecksParent = removeTab(VTinyLeadersDecks.SINGLETON_INSTANCE);
-        tlrDecksParent = removeTab(VTinyLeadersDecks.REBORN);
 
         // set catalog table to single-selection only mode
         getCatalogManager().setAllowMultipleSelections(false);
@@ -315,10 +313,6 @@ public class CEditorQuestDraftingProcess extends ACEditorBase<PaperCard, DeckGro
         }
         if (brawlDecksParent!= null) {
             brawlDecksParent.addDoc(VBrawlDecks.SINGLETON_INSTANCE);
-        }
-        if (tlrDecksParent != null) {
-            tlrDecksParent.addDoc(VTinyLeadersDecks.REBORN);
-            tlrDecksParent = null;
         }
         if (tinyLeadersDecksParent != null) {
             tinyLeadersDecksParent.addDoc(VTinyLeadersDecks.SINGLETON_INSTANCE);

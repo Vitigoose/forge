@@ -59,7 +59,6 @@ public class CEditorNetworkDraft extends ACEditorBase<PaperCard, Deck> {
     private DragCell oathbreakerDecksParent;
     private DragCell brawlDecksParent;
     private DragCell tinyLeadersDecksParent;
-    private DragCell tlrDecksParent;
     private DragCell deckGenParent;
 
     /**
@@ -237,7 +236,6 @@ public class CEditorNetworkDraft extends ACEditorBase<PaperCard, Deck> {
         oathbreakerDecksParent = removeTab(VOathbreakerDecks.SINGLETON_INSTANCE);
         brawlDecksParent = removeTab(VBrawlDecks.SINGLETON_INSTANCE);
         tinyLeadersDecksParent = removeTab(VTinyLeadersDecks.SINGLETON_INSTANCE);
-        tlrDecksParent = removeTab(VTinyLeadersDecks.REBORN);
 
         // One pick per click — draft flow doesn't support group-picking
         getCatalogManager().setAllowMultipleSelections(false);
@@ -281,10 +279,6 @@ public class CEditorNetworkDraft extends ACEditorBase<PaperCard, Deck> {
         }
         if (brawlDecksParent != null) {
             brawlDecksParent.addDoc(VBrawlDecks.SINGLETON_INSTANCE);
-        }
-        if (tlrDecksParent != null) {
-            tlrDecksParent.addDoc(VTinyLeadersDecks.REBORN);
-            tlrDecksParent = null;
         }
         if (tinyLeadersDecksParent != null) {
             tinyLeadersDecksParent.addDoc(VTinyLeadersDecks.SINGLETON_INSTANCE);

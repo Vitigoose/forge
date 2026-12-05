@@ -22,19 +22,12 @@ import net.miginfocom.swing.MigLayout;
  */
 public enum VTinyLeadersDecks implements IVDoc<CTinyLeadersDecks> {
     /** */
-    SINGLETON_INSTANCE(GameType.TinyLeaders, "lblTinyLeaders"),
-    REBORN(GameType.TinyLeadersReborn, "lblTinyLeadersReborn");
+    SINGLETON_INSTANCE;
 
     // Fields used with interface IVDoc
     private DragCell parentCell;
     final Localizer localizer = Localizer.getInstance();
-    private final DragTab tab;
-    private final GameType gameType;
-
-    VTinyLeadersDecks(GameType gameType, String label) {
-        this.gameType = gameType;
-        this.tab = new DragTab(localizer.getMessage(label));
-    }
+    private final DragTab tab = new DragTab(localizer.getMessage("lblTinyLeaders"));
 
     private DeckManager lstDecks;
 
@@ -45,7 +38,7 @@ public enum VTinyLeadersDecks implements IVDoc<CTinyLeadersDecks> {
      */
     @Override
     public EDocID getDocumentID() {
-        return this == REBORN ? EDocID.EDITOR_TINY_LEADERS_REBORN : EDocID.EDITOR_TINY_LEADERS;
+        return EDocID.EDITOR_TINY_LEADERS;
     }
 
     /* (non-Javadoc)
@@ -61,7 +54,7 @@ public enum VTinyLeadersDecks implements IVDoc<CTinyLeadersDecks> {
      */
     @Override
     public CTinyLeadersDecks getLayoutControl() {
-        return this == REBORN ? CTinyLeadersDecks.REBORN : CTinyLeadersDecks.SINGLETON_INSTANCE;
+        return CTinyLeadersDecks.SINGLETON_INSTANCE;
     }
 
     /* (non-Javadoc)
@@ -85,8 +78,8 @@ public enum VTinyLeadersDecks implements IVDoc<CTinyLeadersDecks> {
      */
     @Override
     public void populate() {
-        getLayoutControl().refresh();
-        String preferredDeck = this == REBORN ? DeckPreferences.getTinyLeadersRebornDeck() : DeckPreferences.getTinyLeadersDeck();
+        CTinyLeadersDecks.SINGLETON_INSTANCE.refresh(); //ensure decks refreshed in case any deleted or added since last loaded
+        String preferredDeck = DeckPreferences.getTinyLeadersDeck();
 
         JPanel parentBody = parentCell.getBody();
         parentBody.setLayout(new MigLayout("insets 5, gap 0, wrap, hidemode 3"));
@@ -102,7 +95,7 @@ public enum VTinyLeadersDecks implements IVDoc<CTinyLeadersDecks> {
     }
 
     public void setCDetailPicture(final CDetailPicture cDetailPicture) {
-        this.lstDecks = new DeckManager(gameType, cDetailPicture);
-        this.lstDecks.setCaption(localizer.getMessage(this == REBORN ? "lblTinyLeadersReborn" : "lblTinyLeadersDecks"));
+        this.lstDecks = new DeckManager(GameType.TinyLeaders, cDetailPicture);
+        this.lstDecks.setCaption(localizer.getMessage("lblTinyLeadersDecks"));
     }
 }
