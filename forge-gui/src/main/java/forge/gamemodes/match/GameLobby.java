@@ -159,8 +159,7 @@ public abstract class GameLobby implements IHasGameType {
      * for example an archived format once archived formats are turned off.
      */
     public void restoreSetup() {
-        final boolean includeTlr = !isAllowNetworking()
-                && (GuiBase.isAndroid() || GuiBase.getInterface().isRunningOnDesktop());
+        final boolean includeTlr = GuiBase.isAndroid() || GuiBase.getInterface().isRunningOnDesktop();
         final List<Object> choices = FormatChoices.get(true, includeTlr);
         for (final String field : StringUtils.split(FModel.getPreferences().getPref(FPref.UI_LOBBY_SETUP), SETUP_SEPARATOR)) {
             if (field.startsWith(SETUP_VARIANTS)) {
@@ -580,8 +579,8 @@ public abstract class GameLobby implements IHasGameType {
             return null;
         }
 
-        if (hasVariant(GameType.TinyLeadersReborn) && (activeSlots.size() != 2 || isAllowNetworking())) {
-            SOptionPane.showMessageDialog(Localizer.getInstance().getMessage("lblTinyLeadersRebornLocalOnly"));
+        if (hasVariant(GameType.TinyLeadersReborn) && activeSlots.size() != 2) {
+            SOptionPane.showMessageDialog(Localizer.getInstance().getMessage("lblTinyLeadersRebornTwoPlayers"));
             return null;
         }
         final Set<GameType> variantTypes = data.appliedVariants;

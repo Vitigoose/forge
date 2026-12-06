@@ -162,7 +162,7 @@ public class VLobby implements ILobbyView {
     public VLobby(final GameLobby lobby) {
         this.lobby = lobby;
         cboFormatPanel = new FComboBoxPanel<>(localizer.getMessage("lblFormat") + ":",
-                FormatChoices.get(true, !lobby.isAllowNetworking()));
+                FormatChoices.get(true, true));
         // Create controller first — VLobby.update() and render methods rely on a non-null
         // controller. External callers (e.g. CSubmenuOnlineLobby) pick up the same instance
         // via view.getController().
@@ -285,6 +285,7 @@ public class VLobby implements ILobbyView {
             btnStart.addActionListener(arg0 -> {
                 if (hasVariant(GameType.TinyLeadersReborn)) {
                     for (int i = 0; i < lobby.getNumberOfSlots(); i++) {
+                        if (!lobby.mayEdit(i)) { continue; }
                         selectMainDeck(getDeckChooser(i), i, true);
                         if (decks[i] == null) {
                             FOptionPane.showErrorDialog(localizer.getMessage("lblTinyLeadersRebornGenerationFailed"));

@@ -194,7 +194,7 @@ public abstract class LobbyScreen extends LaunchScreen implements ILobbyView {
         cbFormat.setFont(VARIANTS_FONT);
         for (final Object choice : FormatChoices.get(true)) {
             cbFormat.addItem(choice);
-            if (choice == GameType.TinyLeaders && GuiBase.isAndroid() && !lobby.isAllowNetworking()) {
+            if (choice == GameType.TinyLeaders && GuiBase.isAndroid()) {
                 cbFormat.addItem(GameType.TinyLeadersReborn);
             }
         }
@@ -417,7 +417,7 @@ public abstract class LobbyScreen extends LaunchScreen implements ILobbyView {
             if(!lobby.isAllowNetworking()) //on networkplay, update deck will be handled differently
                 updateDeck(i);
 
-            if (hasVariant(GameType.TinyLeadersReborn) && decks[i] == null) {
+            if (hasVariant(GameType.TinyLeadersReborn) && lobby.mayEdit(i) && decks[i] == null) {
                 FOptionPane.showErrorDialog(Forge.getLocalizer().getMessage("lblTinyLeadersRebornGenerationFailed"));
                 return;
             }
