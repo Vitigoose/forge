@@ -77,6 +77,7 @@ import org.tinylog.TaggedLogger;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Set;
@@ -526,6 +527,70 @@ public class Main extends AndroidApplication {
         return "forge.app.tlr".equals(getPackageName());
     }
 
+    private File getTlrStorageDirectory() {
+        File privateForge = new File(getFilesDir(), "Forge");
+        if (!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) {
+            return privateForge;
+        }
+
+        File staging = null;
+        try {
+            File obb = getObbDir();
+            if (obb == null) {
+                return privateForge;
+            }
+            Files.createDirectories(obb.toPath());
+            File externalForge = new File(obb, "Forge");
+            if (externalForge.isDirectory()) {
+                File probe = File.createTempFile(".forge-write-", ".tmp", externalForge);
+                Files.delete(probe.toPath());
+                return externalForge;
+            }
+
+            // Publish the new directory only after all user data has been copied.
+            staging = Files.createTempDirectory(obb.toPath(), ".forge-migration-").toFile();
+            File data = new File(privateForge, "data");
+            if (data.exists()) {
+                copyTlrUserFiles(data, new File(staging, "data"));
+            }
+            File orientation = new File(privateForge, "switch_orientation.ini");
+            if (orientation.isFile()) {
+                Files.copy(orientation.toPath(), new File(staging, orientation.getName()).toPath());
+            }
+            if (!staging.renameTo(externalForge)) {
+                throw new IOException("Unable to activate migrated Forge directory");
+            }
+            staging = null;
+            return externalForge;
+        } catch (IOException | SecurityException e) {
+            android.util.Log.w("ForgeStorage", "Using private TLR storage", e);
+            return privateForge;
+        } finally {
+            if (staging != null) {
+                try {
+                    FileUtil.deleteDirectory(staging);
+                } catch (RuntimeException e) {
+                    android.util.Log.w("ForgeStorage", "Unable to remove incomplete migration", e);
+                }
+            }
+        }
+    }
+
+    private static void copyTlrUserFiles(File source, File destination) throws IOException {
+        if (!source.isDirectory()) {
+            Files.copy(source.toPath(), destination.toPath());
+            return;
+        }
+        Files.createDirectory(destination.toPath());
+        File[] children = source.listFiles();
+        if (children == null) {
+            throw new IOException("Unable to read " + source);
+        }
+        for (File child : children) {
+            copyTlrUserFiles(child, new File(destination, child.getName()));
+        }
+    }
+
     private void initForge(AndroidAdapter adapter, HWInfo hwInfo, boolean permissiongranted, boolean isTabletDevice) {
         int totalRAM = hwInfo.getTotalRam();
 
@@ -544,7 +609,7 @@ public class Main extends AndroidApplication {
             return;
         }
         if (isTlrBuild()) {
-            ASSETS_DIR = getFilesDir() + "/Forge/";
+            ASSETS_DIR = getTlrStorageDirectory().getAbsolutePath() + "/";
         } else {
             ASSETS_DIR = Build.VERSION.SDK_INT > Build.VERSION_CODES.Q
                     ? getContext().getObbDir() + "/Forge/" : Environment.getExternalStorageDirectory() + "/Forge/";
