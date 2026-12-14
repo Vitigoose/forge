@@ -26,6 +26,7 @@ import forge.ai.ability.TokenAi;
 import forge.ai.simulation.ElfLoop;
 import forge.ai.simulation.OpeningHand;
 import forge.ai.simulation.RampPlan;
+import forge.ai.simulation.SacMarks;
 import forge.card.CardStateName;
 import forge.card.CardType;
 import forge.card.ColorSet;
@@ -635,6 +636,13 @@ public class ComputerUtil {
 
         // don't sacrifice the card we're pumping
         typeList = ComputerUtilCost.paymentChoicesWithoutTargets(typeList, ability, ai);
+        if (amount == 1 && "Carrion Feeder".equals(source.getName())) {
+            for (Card card : typeList) {
+                if (SacMarks.isMarked(card) && ZombieSacrificeAi.repeatsPersist(ai, card)) {
+                    return new CardCollection(card);
+                }
+            }
+        }
         if (ability.getParamOrDefault("AILogic", "").startsWith("AristocratCounters")) {
             typeList = SpecialAiLogic.aristocratSacrificeOptions(ai, ability, typeList);
         }

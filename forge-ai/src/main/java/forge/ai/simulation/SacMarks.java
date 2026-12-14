@@ -18,6 +18,10 @@ public final class SacMarks {
     private SacMarks() {
     }
 
+    public static boolean isMarked(final Card c) {
+        return c.hasSVar(WAS);
+    }
+
     public static void mark(final Card c) {
         if (!c.hasSVar(WAS)) {
             c.setSVar(WAS, c.hasSVar("SacMe") ? c.getSVar("SacMe") : NONE);

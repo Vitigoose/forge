@@ -10,6 +10,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public final class ZombieSacrificeAi {
     private static final String GOBLIN = "Putrid Goblin";
@@ -98,7 +99,7 @@ public final class ZombieSacrificeAi {
                     .filter(name -> !ai.getCardsIn(ZoneType.Hand, ZoneType.Battlefield).anyMatch(c ->
                             c.getName().equals(name) && (!name.equals(MIMIC) || !c.isInZone(ZoneType.Battlefield)
                                     || "Zombie".equals(c.getChosenType()))))
-                    .toList();
+                    .collect(Collectors.toList());
             if (missing.size() == 1) {
                 for (Card card : candidates) {
                     if (card.getName().equals(missing.get(0))) {
