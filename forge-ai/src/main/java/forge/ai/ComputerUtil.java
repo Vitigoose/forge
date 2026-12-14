@@ -645,6 +645,10 @@ public class ComputerUtil {
             typeList = CardLists.filter(typeList, CardPredicates.hasSVar("AIDontSacToCasualty").negate());
         }
 
+        if (amount == 1 && "DiabolicIntent".equals(ability.getParam("AILogic"))) {
+            typeList = ZombieSacrificeAi.protectTutorPieces(ai, typeList);
+        }
+
         if (typeList.size() < amount) {
             return null;
         }
@@ -653,6 +657,10 @@ public class ComputerUtil {
         int count = 0;
 
         while (count < amount) {
+            if ("AltarOfDementia".equals(ability.getParam("AILogic"))) {
+                Card victim = ZombieSacrificeAi.altarPayment(ai, ability, typeList);
+                return victim == null ? null : new CardCollection(victim);
+            }
             Card prefCard = getCardPreference(ai, source, "SacCost", typeList, ability);
             if (prefCard == null && ability.isManaAbility()) {
                 // paying for mana: give up what the AI would miss least (a token, a creature that comes back)

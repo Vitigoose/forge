@@ -1,6 +1,7 @@
 package forge.ai.simulation;
 
 import forge.ai.RunawayLoop;
+import forge.ai.ZombieSacrificeAi;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CounterEnumType;
@@ -40,6 +41,10 @@ public final class SacrificeLoopPlan {
         if (melira != null) {
             return melira;
         }
+        final SpellAbility zombies = persistWithBelcher(ai, candidates, approve);
+        if (zombies != null) {
+            return zombies;
+        }
         final SpellAbility yawgmoth = yawgmothAndUndying(ai, candidates, approve);
         if (yawgmoth != null) {
             return yawgmoth;
@@ -62,6 +67,39 @@ public final class SacrificeLoopPlan {
         }
         final SpellAbility brood = broodscale(ai, candidates, approve);
         return brood != null ? brood : chatterfang(ai, candidates, approve);
+    }
+
+    private static SpellAbility persistWithBelcher(final Player ai, final List<SpellAbility> candidates,
+                                                  final Predicate<SpellAbility> approve) {
+        final Card feeder = LoopRunner.inPlay(ai, "Carrion Feeder");
+        final Card goblin = LoopRunner.inPlay(ai, "Putrid Goblin");
+        if (feeder == null || goblin == null || !ZombieSacrificeAi.repeatsPersist(ai, goblin)) {
+            return null;
+        }
+        final int drain = (int) ai.getCardsIn(ZoneType.Battlefield).stream()
+                .filter(c -> c.getName().equals("Plague Belcher")).count();
+        if (drain == 0) {
+            return null;
+        }
+        int deaths = 0;
+        for (final Player opponent : ai.getOpponents()) {
+            if (opponent.canLoseLife() && opponent.getLife() > 0) {
+                deaths = Math.max(deaths, 1 + (opponent.getLife() - 1) / drain);
+            }
+        }
+        if (deaths == 0 || !ZombieSacrificeAi.survivesDeaths(ai, goblin, deaths)) {
+            return null;
+        }
+        final SpellAbility sacrifice = LoopRunner.activated(candidates, feeder, ApiType.PutCounter);
+        if (sacrifice == null || RunawayLoop.exceeded(sacrifice, LIMIT)) {
+            return null;
+        }
+        sacrifice.setActivatingPlayer(ai);
+        if (!goblin.canBeSacrificedBy(sacrifice, false)) {
+            return null;
+        }
+        markVictim(ai, goblin);
+        return approve.test(sacrifice) ? sacrifice : null;
     }
 
     private static SpellAbility meliraAndRedcap(final Player ai, final List<SpellAbility> candidates,

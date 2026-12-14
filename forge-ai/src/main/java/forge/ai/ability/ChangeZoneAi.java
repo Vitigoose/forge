@@ -151,7 +151,7 @@ public class ChangeZoneAi extends SpellAbilityAi {
         AiCardMemory.clearMemorySet(aiPlayer, AiCardMemory.MemorySet.PLANNED_FETCHES);
         String aiLogic = sa.getParam("AILogic");
         if (aiLogic != null) {
-            if (aiLogic.equals("Always")) {
+            if (aiLogic.equals("Always") || aiLogic.equals("DiabolicIntent")) {
                 return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
             } else if (aiLogic.startsWith("SacAndUpgrade")) { // Birthing Pod, Natural Order, etc.
                 return doSacAndUpgradeLogic(aiPlayer, sa);
@@ -2170,7 +2170,10 @@ public class ChangeZoneAi extends SpellAbilityAi {
 
         if (sa.hasParam("AILogic")) {
             String logic = sa.getParamOrDefault("AILogic", "");
-            if ("NeverBounceItself".equals(logic)) {
+            if ("DiabolicIntent".equals(logic) && decider == player) {
+                final Card piece = ZombieSacrificeAi.finishingPiece(decider, fetchList);
+                return piece != null ? piece : keycardFound != null ? keycardFound : ComputerUtilCard.getBestAI(fetchList);
+            } else if ("NeverBounceItself".equals(logic)) {
                 Card source = sa.getHostCard();
                 // Cavern Harpy in the Aluren deck: the creature the running loop casts again, or the Harpy itself
                 final Card loopChoice = "Cavern Harpy".equals(source.getName()) && decider == player

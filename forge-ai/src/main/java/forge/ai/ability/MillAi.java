@@ -34,6 +34,9 @@ public class MillAi extends SpellAbilityAi {
     
     @Override
     protected boolean checkPhaseRestrictions(final Player ai, final SpellAbility sa, final PhaseHandler ph) {
+        if ("AltarOfDementia".equals(sa.getParam("AILogic"))) {
+            return true;
+        }
         if ("ExileAndPlayUntilEOT".equals(sa.getParam("AILogic"))) {
             return ph.is(PhaseType.MAIN1) && ph.isPlayerTurn(ai); // try to maximize the chance of being able to play the card this turn
         } else if ("ExileAndPlayOrDealDamage".equals(sa.getParam("AILogic"))) {
@@ -56,6 +59,24 @@ public class MillAi extends SpellAbilityAi {
 
     @Override
     protected AiAbilityDecision checkApiLogic(final Player ai, final SpellAbility sa) {
+        if ("AltarOfDementia".equals(sa.getParam("AILogic"))) {
+            if (RunawayLoop.exceeded(sa, ai.getGame().isSimulationCopy() ? 5 : 300)) {
+                return new AiAbilityDecision(0, AiPlayDecision.StopRunawayActivations);
+            }
+            for (Player opponent : ai.getOpponents()) {
+                if (!sa.canTarget(opponent)) {
+                    continue;
+                }
+                sa.resetTargets();
+                sa.getTargets().add(opponent);
+                if (ComputerUtil.chooseSacrificeType(ai, "Creature", sa, null, false, 1, null) != null) {
+                    return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+                }
+            }
+            sa.resetTargets();
+            return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        }
+
         /*
          * TODO:
          * - logic in targetAI looks dodgy

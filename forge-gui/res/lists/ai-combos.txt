@@ -10,6 +10,8 @@ win | Channel + Banefire | Channel | Banefire
 win | Channel + Ulamog, the Ceaseless Hunger | Channel | Ulamog, the Ceaseless Hunger
 win | Time Vault + Voltaic Key | Time Vault | Voltaic Key / Manifold Key
 win | Flash + Protean Hulk | Flash | Protean Hulk
+win | Putrid Goblin + Metallic Mimic + Altar of Dementia | Putrid Goblin | Metallic Mimic | Altar of Dementia
+win | Putrid Goblin + Metallic Mimic + Carrion Feeder + Plague Belcher | Putrid Goblin | Metallic Mimic | Carrion Feeder | Plague Belcher
 win | Melira + Murderous Redcap + Viscera Seer | Melira, Sylvok Outcast | Murderous Redcap | Viscera Seer
 win | Tinker + Blightsteel Colossus | Tinker | Blightsteel Colossus
 win | Thassa's Oracle + Demonic Consultation | Thassa's Oracle | Demonic Consultation
