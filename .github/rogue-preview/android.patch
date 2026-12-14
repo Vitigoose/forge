@@ -1,0 +1,145 @@
+diff --git a/forge-gui-android/src/forge/app/Main.java b/forge-gui-android/src/forge/app/Main.java
+index 28d949d8..dfa78603 100644
+--- a/forge-gui-android/src/forge/app/Main.java
++++ b/forge-gui-android/src/forge/app/Main.java
+@@ -807,7 +807,7 @@ public class Main extends AndroidApplication {
+                     return true;
+                 } else {
+                     Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+-                    intent.setData(PublicFileProvider.getUriForFile(getContext(), "com.mydomain.publicfileprovider", new File(filename)));
++                    intent.setData(PublicFileProvider.getUriForFile(getContext(), "forge.app.roguetest.PublicFileProvider", new File(filename)));
+                     intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                     startActivity(intent);
+                     return true;
+diff --git a/forge-gui-android/src/main/AndroidManifest.xml b/forge-gui-android/src/main/AndroidManifest.xml
+index 841e2238..216f98a7 100644
+--- a/forge-gui-android/src/main/AndroidManifest.xml
++++ b/forge-gui-android/src/main/AndroidManifest.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="forge.app">
++    package="forge.app.roguetest">
+ 
+     <uses-sdk
+         android:minSdkVersion="26"
+@@ -35,11 +35,11 @@
+         android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+-        android:label="@string/app_name"
++        android:label="Forge Rogue ES"
+         android:largeHeap="true"
+         android:resizeableActivity="false">
+         <activity
+-            android:name=".Launcher"
++            android:name="forge.app.Launcher"
+             android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+             android:theme="@style/Theme.Transparent"
+             android:exported="true">
+@@ -54,8 +54,8 @@
+                 </intent-filter>
+         </activity>
+         <activity
+-            android:name=".Main"
+-            android:label="@string/app_name"
++            android:name="forge.app.Main"
++            android:label="Forge Rogue ES"
+             android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+             android:launchMode="singleInstance"
+             android:theme="@style/NormalTheme"
+@@ -83,16 +83,16 @@
+         <!-- manually added -->
+         <provider
+             android:name="io.sentry.android.core.SentryInitProvider"
+-            android:authorities=".SentryInitProvider"
++            android:authorities="forge.app.roguetest.SentryInitProvider"
+             android:exported="false"/>
+         <provider
+             android:name="io.sentry.android.core.SentryPerformanceProvider"
+-            android:authorities=".SentryPerformanceProvider"
++            android:authorities="forge.app.roguetest.SentryPerformanceProvider"
+             android:initOrder="200"
+             android:exported="false"/>
+         <provider
+                 android:name="de.cketti.fileprovider.PublicFileProvider"
+-                android:authorities="com.mydomain.publicfileprovider"
++                android:authorities="forge.app.roguetest.PublicFileProvider"
+                 android:exported="true">
+ 
+             <meta-data
+diff --git a/forge-gui-mobile/src/forge/assets/AssetsDownloader.java b/forge-gui-mobile/src/forge/assets/AssetsDownloader.java
+index a7e3d864..2040914a 100644
+--- a/forge-gui-mobile/src/forge/assets/AssetsDownloader.java
++++ b/forge-gui-mobile/src/forge/assets/AssetsDownloader.java
+@@ -2,6 +2,11 @@ package forge.assets;
+ 
+ import java.io.IOException;
+ import java.net.URL;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.nio.file.StandardCopyOption;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipInputStream;
+ import java.text.SimpleDateFormat;
+ import java.util.Date;
+ import java.util.List;
+@@ -40,6 +45,10 @@ public class AssetsDownloader {
+             return;
+         final String versionString = Forge.getDeviceAdapter().getVersionString();
+         Forge.getSplashScreen().getProgressBar().setDescription("Checking for updates...");
++        if (GuiBase.isAndroid() && useBundledTestResources()) {
++            run(runnable);
++            return;
++        }
+         if (versionString.contains("GIT")) {
+             if (!GuiBase.isAndroid()) {
+                 run(runnable);
+@@ -305,6 +314,47 @@ public class AssetsDownloader {
+         Forge.exitAnimation(true);
+     }
+ 
++    private static boolean useBundledTestResources() {
++        final FileHandle archive = Gdx.files.internal("forge-rogue-resources.zip");
++        if (!archive.exists()) {
++            return false;
++        }
++        final String build = Gdx.files.internal("forge-rogue-build.txt").readString();
++        final FileHandle resources = Gdx.files.absolute(RES_DIR);
++        final FileHandle marker = resources.child(".forge-rogue-test-build");
++        if (marker.exists() && build.equals(marker.readString())) {
++            return true;
++        }
++
++        Forge.getSplashScreen().getProgressBar().setDescription("Extracting bundled game resources...");
++        final Path root = resources.file().toPath().toAbsolutePath().normalize();
++        try (ZipInputStream zip = new ZipInputStream(archive.read())) {
++            ZipEntry entry;
++            while ((entry = zip.getNextEntry()) != null) {
++                final String name = entry.getName();
++                if (entry.isDirectory() || !name.startsWith("res/")) {
++                    continue;
++                }
++                final Path target = root.resolve(name.substring(4)).normalize();
++                if (!target.startsWith(root)) {
++                    throw new IOException("Invalid bundled resource path: " + name);
++                }
++                Files.createDirectories(target.getParent());
++                Files.copy(zip, target, StandardCopyOption.REPLACE_EXISTING);
++            }
++        } catch (IOException exception) {
++            exception.printStackTrace();
++            return false;
++        }
++
++        FThreads.invokeInEdtAndWait(() -> {
++            FSkinFont.updateAll();
++            FSkin.loadLight(FSkin.getName(), Forge.getSplashScreen());
++        });
++        marker.writeString(build, false);
++        return true;
++    }
++
+     private static void run(Runnable toRun) {
+         if (toRun != null) {
+             if (!GuiBase.isAndroid()) {
