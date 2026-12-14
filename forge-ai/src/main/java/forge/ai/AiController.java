@@ -24,6 +24,7 @@ import forge.ai.AiCardMemory.MemorySet;
 import forge.ai.ability.ChangeZoneAi;
 import forge.ai.ability.CountersRemoveAi;
 import forge.ai.ability.LearnAi;
+import forge.ai.simulation.SacrificeLoopPlan;
 import forge.ai.simulation.*;
 import forge.card.CardStateName;
 import forge.card.CardType;
@@ -2546,6 +2547,13 @@ public class AiController {
         if (!evokedOnStack.isEmpty()) {
             // a second Solitude cast while the triggers of the first are on the stack: let them resolve and look again
             saList.removeIf(sa -> sa.isSpell() && sa.getHostCard() != null && evokedOnStack.contains(sa.getHostCard().getName()));
+        }
+
+        if (game.getStack().isEmpty()) {
+            final SpellAbility drain = SacrificeLoopPlan.persistWithBelcher(player, saList, this::loopApproved);
+            if (drain != null) {
+                return drain;
+            }
         }
 
         final SpellAbility hexmage = sureHexmageImpending(saList);

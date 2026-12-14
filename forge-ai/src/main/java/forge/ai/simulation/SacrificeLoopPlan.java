@@ -41,10 +41,6 @@ public final class SacrificeLoopPlan {
         if (melira != null) {
             return melira;
         }
-        final SpellAbility zombies = persistWithBelcher(ai, candidates, approve);
-        if (zombies != null) {
-            return zombies;
-        }
         final SpellAbility yawgmoth = yawgmothAndUndying(ai, candidates, approve);
         if (yawgmoth != null) {
             return yawgmoth;
@@ -69,7 +65,7 @@ public final class SacrificeLoopPlan {
         return brood != null ? brood : chatterfang(ai, candidates, approve);
     }
 
-    private static SpellAbility persistWithBelcher(final Player ai, final List<SpellAbility> candidates,
+    public static SpellAbility persistWithBelcher(final Player ai, final List<SpellAbility> candidates,
                                                   final Predicate<SpellAbility> approve) {
         final Card feeder = LoopRunner.inPlay(ai, "Carrion Feeder");
         final Card goblin = LoopRunner.inPlay(ai, "Putrid Goblin");
@@ -99,7 +95,11 @@ public final class SacrificeLoopPlan {
             return null;
         }
         markVictim(ai, goblin);
-        return approve.test(sacrifice) ? sacrifice : null;
+        if (approve.test(sacrifice)) {
+            return sacrifice;
+        }
+        SacMarks.restore(ai);
+        return null;
     }
 
     private static SpellAbility meliraAndRedcap(final Player ai, final List<SpellAbility> candidates,

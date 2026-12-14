@@ -334,6 +334,9 @@ public class ComputerUtil {
         return getCardPreference(ai, activate, pref, typeList, null);
     }
     public static Card getCardPreference(final Player ai, final Card activate, final String pref, CardCollection typeList, SpellAbility sa) {
+        if ("SacCost".equals(pref) && sa != null && "AltarOfDementia".equals(sa.getParam("AILogic"))) {
+            return ZombieSacrificeAi.altarPayment(ai, sa, typeList);
+        }
         final Game game = ai.getGame();
         final boolean aristocratCounters = pref.contains("SacCost") && sa != null
                 && sa.getParamOrDefault("AILogic", "").startsWith("AristocratCounters");
